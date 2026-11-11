@@ -112,10 +112,8 @@ vim.keymap.set("n", "gp", function()
 	local base = "https://" .. host .. "/" .. repo_path
 
 	local buffer = table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n") .. (vim.bo.eol and "\n" or "")
-	local blame = git(
-		{ "blame", "-L", vim.fn.line(".") .. ",+1", "--porcelain", "--contents", "-", "--", file },
-		buffer
-	)
+	local blame =
+		git({ "blame", "-L", vim.fn.line(".") .. ",+1", "--porcelain", "--contents", "-", "--", file }, buffer)
 	if not blame then
 		return vim.notify("Could not blame this line", vim.log.levels.WARN)
 	end
@@ -140,10 +138,8 @@ vim.keymap.set("n", "gp", function()
 	local pr = pr_id(git({ "log", "-1", "--format=%B", sha }) or "")
 	if not pr then
 		local upstream = git({ "rev-parse", "--abbrev-ref", "origin/HEAD" }) or "origin/master"
-		local merges = vim.split(
-			git({ "log", "--ancestry-path", "--merges", "--format=%s", sha .. ".." .. upstream }) or "",
-			"\n"
-		)
+		local merges =
+			vim.split(git({ "log", "--ancestry-path", "--merges", "--format=%s", sha .. ".." .. upstream }) or "", "\n")
 		for i = #merges, 1, -1 do
 			pr = pr_id(merges[i])
 			if pr then
@@ -789,7 +785,15 @@ require("lazy").setup({
 			--  - settings (table): Override the default settings passed when initializing the server.
 			--        For example, to see the options for `lua_ls`, you could go to: https://luals.github.io/wiki/settings/
 			local servers = {
-				clangd = {},
+				clangd = {
+					cmd = {
+						"/opt/homebrew/opt/llvm/bin/clangd",
+						"--query-driver=/**/g++*", -- The wildcards are crucial here
+					},
+					init_options = {
+						fallbackFlags = { "-std=c++17" },
+					},
+				},
 				gopls = {
 					settings = {
 						gopls = {
@@ -866,22 +870,17 @@ require("lazy").setup({
 			})
 			require("mason-tool-installer").setup({ ensure_installed = ensure_installed })
 
+			vim.lsp.config("*", { capabilities = capabilities })
+			for server_name, server in pairs(servers) do
+				vim.lsp.config(server_name, server)
+			end
+
 			require("mason-lspconfig").setup({
 				ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
 				automatic_installation = false,
 				-- jdtls is started by nvim-jdtls; enabling it here too would win the race and
 				-- attach a client with none of that configuration.
 				automatic_enable = { exclude = { "jdtls" } },
-				handlers = {
-					function(server_name)
-						local server = servers[server_name] or {}
-						-- This handles overriding only values explicitly passed
-						-- by the server configuration above. Useful when disabling
-						-- certain features of an LSP (for example, turning off formatting for ts_ls)
-						server.capabilities = vim.tbl_deep_extend("force", {}, capabilities, server.capabilities or {})
-						require("lspconfig")[server_name].setup(server)
-					end,
-				},
 			})
 
 			vim.lsp.config("kotlin_lsp", {
@@ -1147,21 +1146,21 @@ require("lazy").setup({
 			--  Check out: https://github.com/echasnovski/mini.nvim
 		end,
 	},
-  {
-    "catgoose/nvim-colorizer.lua",
-    event = "BufReadPre",
-    opts = {
-      user_default_options = {
-        names = false,
-        tailwind = true,
-        css = true,
-        css_fn = true,
-        hsl_fn = true,
-        rgb_fn = true,
-        RRGGBBAA = true,
-      },
-    },
-  },
+	{
+		"catgoose/nvim-colorizer.lua",
+		event = "BufReadPre",
+		opts = {
+			user_default_options = {
+				names = false,
+				tailwind = true,
+				css = true,
+				css_fn = true,
+				hsl_fn = true,
+				rgb_fn = true,
+				RRGGBBAA = true,
+			},
+		},
+	},
 
 	-- Session persistence
 	{
