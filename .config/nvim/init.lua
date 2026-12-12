@@ -1,6 +1,12 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = " "
 vim.g.have_nerd_font = true
+vim.filetype.add({
+	extension = {
+		fx = "hlsl",
+		fxh = "hlsl",
+	},
+})
 
 vim.opt.number = true
 -- vim.opt.relativenumber = true
@@ -21,7 +27,6 @@ end)
 
 -- Enable break indent
 vim.opt.breakindent = true
-
 -- Save undo history
 vim.opt.undofile = true
 
@@ -834,7 +839,12 @@ require("lazy").setup({
 				biome = {},
 				tsgo = {},
 				denols = {},
+				roslyn_ls = {},
+				slangd = {
+					filetypes = { "hlsl", "shaderslang" },
+				},
 				lua_ls = {
+
 					-- cmd = { ... },
 					-- filetypes = { ... },
 					-- capabilities = {},
@@ -864,6 +874,9 @@ require("lazy").setup({
 			-- You can add other tools here that you want Mason to install
 			-- for you, so that they are available from within Neovim.
 			local ensure_installed = vim.tbl_keys(servers or {})
+			ensure_installed = vim.tbl_filter(function(tool)
+				return tool ~= "gopls"
+			end, ensure_installed)
 			vim.list_extend(ensure_installed, {
 				"stylua",
 				"biome",
@@ -960,6 +973,7 @@ require("lazy").setup({
 				javascript = { "biome-check" },
 				typescript = { "biome-check" },
 				json = { "biome" },
+				cs = { "csharpier" },
 			},
 		},
 	},
@@ -1085,7 +1099,7 @@ require("lazy").setup({
 	-- Using Lazy
 	{
 		"navarasu/onedark.nvim",
-		priority = 1000, -- make sure to load this before all the other start plugins
+		priority = 1000,
 		config = function()
 			require("onedark").setup({
 				style = "darker",
